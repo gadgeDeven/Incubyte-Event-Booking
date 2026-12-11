@@ -52,3 +52,53 @@ def create_event(event_data: dict) -> dict:
 
     finally:
         connection.close()
+
+
+
+from datetime import date
+
+
+def list_upcoming_events(
+    search: str | None = None,
+    category: str | None = None,
+) -> list[dict]:
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor()
+
+        query = """
+            SELECT
+                id,
+                code,
+                name,
+                venue,
+                category,
+                event_date,
+                event_time,
+                ticket_price,
+                total_seats,
+                available_seats
+            FROM events
+            WHERE event_date >= ?
+        """
+
+        parameters = [date.today().isoformat()]
+
+        if search:
+            query += " AND LOWER(name) LIKE LOWER(?)"
+            parameters.append(f"%{search}%")
+
+        if category:
+            query += " AND LOWER(category) = LOWER(?)"
+            parameters.append(category)
+
+        query += " ORDER BY event_date ASC, event_time ASC"
+
+        cursor.execute(query, parameters)
+        events = cursor.fetchall()
+
+        return [dict(event) for event in events]
+
+    finally:
+        connection.close()

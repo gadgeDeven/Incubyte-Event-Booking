@@ -7,9 +7,9 @@ import re
 
 from app.services.auth_service import register_user, get_user_by_email
 from app.auth.password import verify_password
-from app.api.dependencies import require_admin
+from app.api.dependencies import require_admin, get_current_user
 from app.schemas.event import CreateEventRequest
-from app.services.event_service import create_event
+from app.services.event_service import create_event, list_upcoming_events
 app = FastAPI()
 
 app.add_middleware(
@@ -100,3 +100,16 @@ def admin_create_event(
             status_code=409,
             detail="Event code already exists",
         )
+
+
+
+@app.get("/api/events")
+def get_events(
+    search: str | None = None,
+    category: str | None = None,
+    current_user: dict = Depends(get_current_user),
+):
+    return list_upcoming_events(
+        search=search,
+        category=category,
+    )
