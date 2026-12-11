@@ -10,6 +10,13 @@ from app.auth.password import verify_password
 from app.api.dependencies import require_admin, get_current_user
 from app.schemas.event import CreateEventRequest
 from app.services.event_service import create_event, list_upcoming_events
+from app.schemas.booking import CreateBookingRequest
+from app.services.booking_service import (
+    create_booking,
+    EventNotFoundError,
+    PastEventError,
+    InsufficientSeatsError,
+)
 app = FastAPI()
 
 app.add_middleware(
@@ -113,3 +120,35 @@ def get_events(
         search=search,
         category=category,
     )
+
+
+@app.post("/api/events/{event_id}/bookings", status_code=201)
+def book_event(
+    event_id: int,
+    booking_data: CreateBookingRequest,
+    current_user=Depends(get_current_user),
+):
+    try:
+        return create_booking(
+            user_id=current_user["id"],
+            event_id=event_id,
+            tickets=booking_data.tickets,
+        )
+
+    except EventNotFoundError:
+        raise HTTPException(
+            status_code=404,
+            detail="Event not found",
+        )
+
+    except PastEventError:
+        raise HTTPException(
+            status_code=409,
+            detail="Past events cannot be booked",
+        )
+
+    except InsufficientSeatsError:
+        raise HTTPException(
+            status_code=409,
+            detail="Not enough seats available",
+        )
