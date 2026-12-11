@@ -13,3 +13,24 @@ def get_connection():
     connection.execute("PRAGMA foreign_keys = ON")
 
     return connection
+
+def initialize_database():
+    connection = get_connection()
+
+    try:
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                email TEXT NOT NULL UNIQUE,
+                password_hash TEXT NOT NULL,
+                role TEXT NOT NULL DEFAULT 'user'
+            )
+            """
+        )
+
+        connection.commit()
+    finally:
+        connection.close()
+        
