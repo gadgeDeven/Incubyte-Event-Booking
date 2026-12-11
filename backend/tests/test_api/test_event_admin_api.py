@@ -157,3 +157,238 @@ def test_event_with_negative_ticket_price_is_rejected(client):
     )
 
     assert response.status_code == 422
+
+
+def test_admin_can_update_event(client):
+    admin = register_user(
+        name="Update Admin",
+        email="update_admin@example.com",
+        password="adminpassword123",
+    )
+
+    connection = get_connection()
+    try:
+        connection.execute(
+            "UPDATE users SET role = 'admin' WHERE id = ?",
+            (admin["id"],),
+        )
+        connection.commit()
+
+        cursor = connection.execute(
+            """
+            INSERT INTO events (
+                code, name, venue, category, event_date, event_time,
+                ticket_price, total_seats, available_seats
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                "BEFORE2027",
+                "Original Tech Event",
+                "Indore",
+                "Technology",
+                "2027-05-20",
+                "10:00",
+                500,
+                100,
+                100,
+            ),
+        )
+        connection.commit()
+        event_id = cursor.lastrowid
+    finally:
+        connection.close()
+
+    token = create_access_token(user_id=admin["id"])
+
+    response = client.put(
+        f"/api/admin/events/{event_id}",
+        headers={"Authorization": f"Bearer {token}"},
+        json={
+            "code": "UPDATED2027",
+            "name": "Updated Tech Conference",
+            "venue": "Indore Convention Hall",
+            "category": "Technology",
+            "event_date": "2027-06-15",
+            "event_time": "11:00",
+            "ticket_price": 750,
+            "total_seats": 150,
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["name"] == "Updated Tech Conference"
+    assert response.json()["code"] == "UPDATED2027"
+    assert response.json()["total_seats"] == 150
+
+
+def test_regular_user_cannot_update_event(client):
+    user = register_user(
+        name="Regular Update User",
+        email="regular_update@example.com",
+        password="password123",
+    )
+
+    connection = get_connection()
+    try:
+        cursor = connection.execute(
+            """
+            INSERT INTO events (
+                code, name, venue, category, event_date, event_time,
+                ticket_price, total_seats, available_seats
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                "USERTEST2027",
+                "Original Event",
+                "Indore",
+                "Technology",
+                "2027-05-20",
+                "10:00",
+                500,
+                100,
+                100,
+            ),
+        )
+        connection.commit()
+        event_id = cursor.lastrowid
+    finally:
+        connection.close()
+
+    token = create_access_token(user_id=user["id"])
+
+    response = client.put(
+        f"/api/admin/events/{event_id}",
+        headers={"Authorization": f"Bearer {token}"},
+        json={
+            "code": "UPDATEDUSER2027",
+            "name": "Updated Event",
+            "venue": "Indore",
+            "category": "Technology",
+            "event_date": "2027-06-15",
+            "event_time": "11:00",
+            "ticket_price": 750,
+            "total_seats": 150,
+        },
+    )
+
+    assert response.status_code == 403
+
+
+def test_update_nonexistent_event_returns_404(client):
+    admin = register_user(
+        name="Missing Event Admin",
+        email="missing_event_admin@example.com",
+        password="adminpassword123",
+    )
+
+    connection = get_connection()
+    try:
+        connection.execute(
+            "UPDATE users SET role = 'admin' WHERE id = ?",
+            (admin["id"],),
+        )
+        connection.commit()
+    finally:
+        connection.close()
+
+    token = create_access_token(user_id=admin["id"])
+
+    response = client.put(
+        "/api/admin/events/99999",
+        headers={"Authorization": f"Bearer {token}"},
+        json={
+            "code": "MISSING2027",
+            "name": "Missing Event",
+            "venue": "Indore",
+            "category": "Technology",
+            "event_date": "2027-06-15",
+            "event_time": "11:00",
+            "ticket_price": 750,
+            "total_seats": 150,
+        },
+    )
+
+    assert response.status_code == 404
+
+
+def test_update_event_with_duplicate_code_returns_409(client):
+    admin = register_user(
+        name="Duplicate Update Admin",
+        email="duplicate_update_admin@example.com",
+        password="adminpassword123",
+    )
+
+    connection = get_connection()
+    try:
+        connection.execute(
+            "UPDATE users SET role = 'admin' WHERE id = ?",
+            (admin["id"],),
+        )
+
+        cursor = connection.execute(
+            """
+            INSERT INTO events (
+                code, name, venue, category, event_date, event_time,
+                ticket_price, total_seats, available_seats
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                "UPDATE_TARGET2027",
+                "Target Event",
+                "Indore",
+                "Technology",
+                "2027-05-20",
+                "10:00",
+                500,
+                100,
+                100,
+            ),
+        )
+        connection.commit()
+        event_id = cursor.lastrowid
+
+        connection.execute(
+            """
+            INSERT INTO events (
+                code, name, venue, category, event_date, event_time,
+                ticket_price, total_seats, available_seats
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                "UPDATE_TAKEN2027",
+                "Existing Event",
+                "Indore",
+                "Technology",
+                "2027-05-21",
+                "10:00",
+                500,
+                100,
+                100,
+            ),
+        )
+        connection.commit()
+    finally:
+        connection.close()
+
+    token = create_access_token(user_id=admin["id"])
+
+    response = client.put(
+        f"/api/admin/events/{event_id}",
+        headers={"Authorization": f"Bearer {token}"},
+        json={
+            "code": "UPDATE_TAKEN2027",
+            "name": "Updated Target Event",
+            "venue": "Indore",
+            "category": "Technology",
+            "event_date": "2027-06-15",
+            "event_time": "11:00",
+            "ticket_price": 750,
+            "total_seats": 150,
+        },
+    )
+
+    assert response.status_code == 409

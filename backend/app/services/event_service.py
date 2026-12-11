@@ -102,3 +102,92 @@ def list_upcoming_events(
 
     finally:
         connection.close()
+
+
+class EventNotFoundError(Exception):
+    pass
+
+
+class EventSeatLimitError(Exception):
+    pass
+
+
+def update_event(event_id: int, event_data: dict) -> dict:
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor()
+
+        cursor.execute(
+            """
+            SELECT total_seats, available_seats
+            FROM events
+            WHERE id = ?
+            """,
+            (event_id,),
+        )
+
+        existing_event = cursor.fetchone()
+
+        if existing_event is None:
+            raise EventNotFoundError()
+
+        booked_seats = (
+            existing_event["total_seats"]
+            - existing_event["available_seats"]
+        )
+
+        new_total_seats = event_data["total_seats"]
+
+        if new_total_seats < booked_seats:
+            raise EventSeatLimitError()
+
+        new_available_seats = new_total_seats - booked_seats
+
+        cursor.execute(
+            """
+            UPDATE events
+            SET
+                code = ?,
+                name = ?,
+                venue = ?,
+                category = ?,
+                event_date = ?,
+                event_time = ?,
+                ticket_price = ?,
+                total_seats = ?,
+                available_seats = ?
+            WHERE id = ?
+            """,
+            (
+                event_data["code"],
+                event_data["name"],
+                event_data["venue"],
+                event_data["category"],
+                event_data["event_date"],
+                event_data["event_time"],
+                event_data["ticket_price"],
+                new_total_seats,
+                new_available_seats,
+                event_id,
+            ),
+        )
+
+        connection.commit()
+
+        return {
+            "id": event_id,
+            **event_data,
+            "available_seats": new_available_seats,
+        }
+
+    except sqlite3.IntegrityError:
+        connection.rollback()
+        raise
+
+    except (EventNotFoundError, EventSeatLimitError):
+        connection.rollback()
+        raise
+
+    finally:
+        connection.close()

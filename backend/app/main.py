@@ -9,15 +9,19 @@ from app.services.auth_service import register_user, get_user_by_email
 from app.auth.password import verify_password
 from app.api.dependencies import require_admin, get_current_user
 from app.schemas.event import CreateEventRequest
-from app.services.event_service import create_event, list_upcoming_events
+from app.services.event_service import (
+    create_event,
+    list_upcoming_events,
+    update_event,
+    EventNotFoundError,
+    EventSeatLimitError,
+)
 from app.schemas.booking import CreateBookingRequest
 from app.services.booking_service import (
     create_booking,
-    EventNotFoundError,
+    EventNotFoundError as BookingEventNotFoundError,
     PastEventError,
     InsufficientSeatsError,
-)
-from app.services.booking_service import (
     get_user_bookings,
     cancel_booking,
     BookingNotFoundError,
@@ -116,7 +120,33 @@ def admin_create_event(
             detail="Event code already exists",
         )
 
+@app.put("/api/admin/events/{event_id}")
+def admin_update_event(
+    event_id: int,
+    event: CreateEventRequest,
+    admin: dict = Depends(require_admin),
+):
+    try:
+        event_data = event.model_dump(mode="json")
+        return update_event(event_id, event_data)
 
+
+    except EventSeatLimitError:
+        raise HTTPException(
+            status_code=409,
+            detail="Total seats cannot be less than already booked seats",
+        )
+
+    except sqlite3.IntegrityError:
+        raise HTTPException(
+            status_code=409,
+            detail="Event code already exists",
+        )
+    except EventNotFoundError:
+        raise HTTPException(
+            status_code=404,
+            detail="Event not found",
+        )
 
 @app.get("/api/events")
 def get_events(
@@ -143,12 +173,6 @@ def book_event(
             tickets=booking_data.tickets,
         )
 
-    except EventNotFoundError:
-        raise HTTPException(
-            status_code=404,
-            detail="Event not found",
-        )
-
     except PastEventError:
         raise HTTPException(
             status_code=409,
@@ -159,6 +183,11 @@ def book_event(
         raise HTTPException(
             status_code=409,
             detail="Not enough seats available",
+        )
+    except BookingEventNotFoundError:
+        raise HTTPException(
+            status_code=404,
+            detail="Event not found",
         )
 
 
