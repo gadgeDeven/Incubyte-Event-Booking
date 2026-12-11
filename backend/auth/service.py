@@ -25,3 +25,23 @@ def register_user(name, email, password):
         }
     finally:
         connection.close()
+
+
+
+
+def get_user_by_email(email):
+    connection = get_connection()
+
+    try:
+        user = connection.execute(
+            """
+            SELECT id, name, email, password_hash, role
+            FROM users
+            WHERE email = ?
+            """,
+            (email,),
+        ).fetchone()
+
+        return user
+    finally:
+        connection.close()

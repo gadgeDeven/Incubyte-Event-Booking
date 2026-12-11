@@ -1,10 +1,12 @@
 from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, field_validator
+from auth.token import create_access_token
 import sqlite3
 import re
 
-from auth.service import register_user
+from auth.service import register_user, get_user_by_email
+from auth.password import verify_password
 
 app = FastAPI()
 
@@ -28,6 +30,10 @@ class RegisterRequest(BaseModel):
         if not re.match(r"^[\w\.-]+@[\w\.-]+\.\w+$", email):
             raise ValueError("Invalid email format")
         return email
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
 
 
 @app.get("/")
@@ -53,3 +59,27 @@ def register(request: RegisterRequest):
             status_code=status.HTTP_409_CONFLICT,
             detail="Email is already registered",
         )
+
+
+@app.post("/api/auth/login")
+def login(request: LoginRequest):
+    user = get_user_by_email(request.email)
+
+    if user is None or not verify_password(
+        request.password,
+        user["password_hash"],
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password",
+        )
+
+
+
+
+    access_token = create_access_token(user_id=user["id"])
+
+    return {
+        "access_token": access_token,
+        "token_type": "bearer",
+    }
