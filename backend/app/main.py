@@ -17,6 +17,14 @@ from app.services.booking_service import (
     PastEventError,
     InsufficientSeatsError,
 )
+from app.services.booking_service import (
+    get_user_bookings,
+    cancel_booking,
+    BookingNotFoundError,
+    BookingOwnershipError,
+    BookingAlreadyCancelledError,
+    BookingCancellationNotAllowedError,
+)
 app = FastAPI()
 
 app.add_middleware(
@@ -151,4 +159,48 @@ def book_event(
         raise HTTPException(
             status_code=409,
             detail="Not enough seats available",
+        )
+
+
+@app.get("/api/bookings/my")
+def my_bookings(
+    current_user: dict = Depends(get_current_user),
+):
+    return get_user_bookings(
+        user_id=current_user["id"],
+    )
+
+@app.delete("/api/bookings/{booking_id}")
+def cancel_user_booking(
+    booking_id: int,
+    current_user: dict = Depends(get_current_user),
+):
+    try:
+        return cancel_booking(
+            user_id=current_user["id"],
+            booking_id=booking_id,
+        )
+
+    except BookingNotFoundError:
+        raise HTTPException(
+            status_code=404,
+            detail="Booking not found",
+        )
+
+    except BookingOwnershipError:
+        raise HTTPException(
+            status_code=403,
+            detail="You cannot cancel another user's booking",
+        )
+
+    except BookingAlreadyCancelledError:
+        raise HTTPException(
+            status_code=409,
+            detail="Booking is already cancelled",
+        )
+
+    except BookingCancellationNotAllowedError:
+        raise HTTPException(
+            status_code=409,
+            detail="Bookings cannot be cancelled after the event starts",
         )

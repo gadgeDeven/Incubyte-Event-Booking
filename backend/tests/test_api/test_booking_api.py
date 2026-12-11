@@ -1,5 +1,6 @@
 
 from datetime import date, timedelta
+from uuid import uuid4
 
 from app.database.database import get_connection
 from app.auth.token import create_access_token
@@ -43,15 +44,16 @@ def create_test_event(
 
 
 def create_user_token():
+    email = f"booking-{uuid4().hex}@example.com"
+
     register_user(
         name="Booking User",
-        email="booking@example.com",
+        email=email,
         password="password123",
     )
 
-    user = get_user_by_email("booking@example.com")
+    user = get_user_by_email(email)
     return create_access_token(user_id=user["id"])
-
 
 def get_available_seats(event_id):
     connection = get_connection()
@@ -135,3 +137,142 @@ def test_past_event_cannot_be_booked(client):
 
     assert response.status_code == 409
     assert get_available_seats(event_id) == 10
+
+
+def test_user_can_view_their_bookings(client):
+    event_id = create_test_event()
+    token = create_user_token()
+
+    booking_response = client.post(
+        f"/api/events/{event_id}/bookings",
+        json={"tickets": 2},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert booking_response.status_code == 201
+
+    response = client.get(
+        "/api/bookings/my",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["tickets"] == 2
+
+
+def test_user_can_cancel_their_booking(client):
+    event_id = create_test_event()
+    token = create_user_token()
+
+    booking_response = client.post(
+        f"/api/events/{event_id}/bookings",
+        json={"tickets": 2},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    booking_id = booking_response.json()["id"]
+
+    response = client.delete(
+        f"/api/bookings/{booking_id}",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "cancelled"
+
+
+def test_booking_cancellation_requires_login(client):
+    response = client.delete("/api/bookings/1")
+
+    assert response.status_code == 401
+
+def test_cancelling_booking_restores_available_seats(client):
+    from app.database.database import get_connection
+
+    event_id = create_test_event()
+    token = create_user_token()
+
+    connection = get_connection()
+    initial_seats = connection.execute(
+        "SELECT available_seats FROM events WHERE id = ?",
+        (event_id,),
+    ).fetchone()["available_seats"]
+    connection.close()
+
+    booking_response = client.post(
+        f"/api/events/{event_id}/bookings",
+        json={"tickets": 2},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert booking_response.status_code == 201
+
+    booking_id = booking_response.json()["id"]
+
+    cancel_response = client.delete(
+        f"/api/bookings/{booking_id}",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert cancel_response.status_code == 200
+
+    connection = get_connection()
+    final_seats = connection.execute(
+        "SELECT available_seats FROM events WHERE id = ?",
+        (event_id,),
+    ).fetchone()["available_seats"]
+    connection.close()
+
+    assert final_seats == initial_seats
+
+
+def test_cancelled_booking_cannot_be_cancelled_again(client):
+    event_id = create_test_event()
+    token = create_user_token()
+
+    booking_response = client.post(
+        f"/api/events/{event_id}/bookings",
+        json={"tickets": 2},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    booking_id = booking_response.json()["id"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    first_cancel = client.delete(
+        f"/api/bookings/{booking_id}",
+        headers=headers,
+    )
+
+    assert first_cancel.status_code == 200
+
+    second_cancel = client.delete(
+        f"/api/bookings/{booking_id}",
+        headers=headers,
+    )
+
+    assert second_cancel.status_code == 409
+
+
+def test_user_cannot_cancel_another_users_booking(client):
+    event_id = create_test_event()
+
+    user_a_token = create_user_token()
+    user_b_token = create_user_token()
+
+    booking_response = client.post(
+        f"/api/events/{event_id}/bookings",
+        json={"tickets": 1},
+        headers={"Authorization": f"Bearer {user_a_token}"},
+    )
+
+    assert booking_response.status_code == 201
+    booking_id = booking_response.json()["id"]
+
+    cancel_response = client.delete(
+        f"/api/bookings/{booking_id}",
+        headers={"Authorization": f"Bearer {user_b_token}"},
+    )
+
+    assert cancel_response.status_code == 403
