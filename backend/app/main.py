@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, status
+from fastapi import FastAPI, HTTPException, status, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, field_validator
 from app.auth.token import create_access_token
@@ -7,6 +7,9 @@ import re
 
 from app.services.auth_service import register_user, get_user_by_email
 from app.auth.password import verify_password
+from app.api.dependencies import require_admin
+from app.schemas.event import CreateEventRequest
+from app.services.event_service import create_event
 app = FastAPI()
 
 app.add_middleware(
@@ -82,3 +85,18 @@ def login(request: LoginRequest):
         "access_token": access_token,
         "token_type": "bearer",
     }
+
+@app.post("/api/admin/events", status_code=201)
+def admin_create_event(
+    event: CreateEventRequest,
+    admin: dict = Depends(require_admin),
+):
+    try:
+        event_data = event.model_dump(mode="json")
+        return create_event(event_data)
+
+    except sqlite3.IntegrityError:
+        raise HTTPException(
+            status_code=409,
+            detail="Event code already exists",
+        )
