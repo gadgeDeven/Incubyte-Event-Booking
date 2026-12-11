@@ -1,13 +1,12 @@
 from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, field_validator
-from auth.token import create_access_token
+from app.auth.token import create_access_token
 import sqlite3
 import re
 
-from auth.service import register_user, get_user_by_email
-from auth.password import verify_password
-
+from app.services.auth_service import register_user, get_user_by_email
+from app.auth.password import verify_password
 app = FastAPI()
 
 app.add_middleware(

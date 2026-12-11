@@ -1,6 +1,6 @@
-import database.database as database_module
-from database.database import get_connection, initialize_database
-from auth.service import register_user
+import app.database.database as database_module
+from app.database.database import get_connection, initialize_database
+from app.services.auth_service import register_user
 
 
 def test_register_user_saves_hashed_password(tmp_path, monkeypatch):

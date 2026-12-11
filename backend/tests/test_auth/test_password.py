@@ -1,4 +1,4 @@
-from auth.password import hash_password, verify_password
+from app.auth.password import hash_password, verify_password
 
 
 def test_password_is_hashed_and_can_be_verified():

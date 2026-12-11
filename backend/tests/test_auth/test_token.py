@@ -1,5 +1,5 @@
 
-from auth.token import create_access_token, verify_access_token
+from app.auth.token import create_access_token, verify_access_token
 
 
 def test_create_token_returns_valid_user_token():

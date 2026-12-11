@@ -1,4 +1,4 @@
-from database.database import get_connection, initialize_database
+from app.database.database import get_connection, initialize_database
 
 
 def test_users_table_exists():

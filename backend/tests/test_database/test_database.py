@@ -1,5 +1,5 @@
 
-from database.database import get_connection, DATABASE_PATH
+from app.database.database import get_connection, DATABASE_PATH
 
 
 def test_database_connection():
