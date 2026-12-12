@@ -526,3 +526,84 @@ def test_admin_cannot_delete_event_with_bookings(client):
     )
 
     assert response.status_code == 409
+
+
+
+def test_admin_can_add_seats_to_event(client):
+    event_id, headers = create_delete_test_admin_and_event()
+
+    response = client.post(
+        f"/api/admin/events/{event_id}/seats",
+        headers=headers,
+        json={"seats": 20},
+    )
+
+    assert response.status_code == 200
+
+    connection = get_connection()
+    try:
+        event = connection.execute(
+            "SELECT total_seats, available_seats FROM events WHERE id = ?",
+            (event_id,),
+        ).fetchone()
+
+        assert event["total_seats"] == 120
+        assert event["available_seats"] == 120
+    finally:
+        connection.close()
+
+
+def test_regular_user_cannot_add_seats(client):
+    event_id, _ = create_delete_test_admin_and_event()
+
+    user = register_user(
+        name="Regular Seats User",
+        email="regular_seats@example.com",
+        password="password123",
+    )
+
+    token = create_access_token(user_id=user["id"])
+
+    response = client.post(
+        f"/api/admin/events/{event_id}/seats",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"seats": 20},
+    )
+
+    assert response.status_code == 403
+
+
+def test_add_seats_to_nonexistent_event_returns_404(client):
+    _, headers = create_delete_test_admin_and_event()
+
+    response = client.post(
+        "/api/admin/events/99999/seats",
+        headers=headers,
+        json={"seats": 20},
+    )
+
+    assert response.status_code == 404
+
+
+def test_add_zero_seats_is_rejected(client):
+    event_id, headers = create_delete_test_admin_and_event()
+
+    response = client.post(
+        f"/api/admin/events/{event_id}/seats",
+        headers=headers,
+        json={"seats": 0},
+    )
+
+    assert response.status_code == 422
+
+
+def test_add_negative_seats_is_rejected(client):
+    event_id, headers = create_delete_test_admin_and_event()
+
+    response = client.post(
+        f"/api/admin/events/{event_id}/seats",
+        headers=headers,
+        json={"seats": -5},
+    )
+
+    assert response.status_code == 422

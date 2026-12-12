@@ -8,12 +8,13 @@ import re
 from app.services.auth_service import register_user, get_user_by_email
 from app.auth.password import verify_password
 from app.api.dependencies import require_admin, get_current_user
-from app.schemas.event import CreateEventRequest
+from app.schemas.event import CreateEventRequest, AddSeatsRequest
 from app.services.event_service import (
     create_event,
     list_upcoming_events,
     update_event,
     delete_event,
+    add_event_seats,
     EventNotFoundError,
     EventSeatLimitError,
     EventHasBookingsError,
@@ -164,6 +165,26 @@ def admin_delete_event(
         raise HTTPException(
             status_code=409,
             detail="Events with booking history cannot be deleted",
+        )
+
+    except EventNotFoundError:
+        raise HTTPException(
+            status_code=404,
+            detail="Event not found",
+        )
+
+
+
+@app.post("/api/admin/events/{event_id}/seats")
+def admin_add_event_seats(
+    event_id: int,
+    request: AddSeatsRequest,
+    admin: dict = Depends(require_admin),
+):
+    try:
+        return add_event_seats(
+            event_id=event_id,
+            seats=request.seats,
         )
 
     except EventNotFoundError:

@@ -241,3 +241,63 @@ def delete_event(event_id: int) -> None:
 
     finally:
         connection.close()
+
+
+
+def add_event_seats(event_id: int, seats: int) -> dict:
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor()
+
+        cursor.execute(
+            """
+            SELECT
+                id,
+                code,
+                name,
+                venue,
+                category,
+                event_date,
+                event_time,
+                ticket_price,
+                total_seats,
+                available_seats
+            FROM events
+            WHERE id = ?
+            """,
+            (event_id,),
+        )
+
+        event = cursor.fetchone()
+
+        if event is None:
+            raise EventNotFoundError()
+
+        new_total_seats = event["total_seats"] + seats
+        new_available_seats = event["available_seats"] + seats
+
+        cursor.execute(
+            """
+            UPDATE events
+            SET total_seats = ?, available_seats = ?
+            WHERE id = ?
+            """,
+            (new_total_seats, new_available_seats, event_id),
+        )
+
+        connection.commit()
+
+        updated_event = dict(event)
+        updated_event["total_seats"] = new_total_seats
+        updated_event["available_seats"] = new_available_seats
+
+        return updated_event
+
+    except EventNotFoundError:
+        connection.rollback()
+        raise
+
+    finally:
+        connection.close()
+
