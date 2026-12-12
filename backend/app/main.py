@@ -98,14 +98,13 @@ def login(request: LoginRequest):
             detail="Invalid email or password",
         )
 
-
-
-
     access_token = create_access_token(user_id=user["id"])
 
     return {
         "access_token": access_token,
         "token_type": "bearer",
+        "name": user["name"],
+        "role": user["role"],
     }
 
 @app.post("/api/admin/events", status_code=201)
