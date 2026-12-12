@@ -392,3 +392,137 @@ def test_update_event_with_duplicate_code_returns_409(client):
     )
 
     assert response.status_code == 409
+
+
+def create_delete_test_admin_and_event():
+    admin = register_user(
+        name="Delete Admin",
+        email="delete_admin@example.com",
+        password="adminpassword123",
+    )
+
+    connection = get_connection()
+    try:
+        connection.execute(
+            "UPDATE users SET role = 'admin' WHERE id = ?",
+            (admin["id"],),
+        )
+
+        cursor = connection.execute(
+            """
+            INSERT INTO events (
+                code, name, venue, category, event_date, event_time,
+                ticket_price, total_seats, available_seats
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                "DELETE2027",
+                "Delete Test Event",
+                "Indore",
+                "Technology",
+                "2027-05-20",
+                "10:00",
+                500,
+                100,
+                100,
+            ),
+        )
+        connection.commit()
+        event_id = cursor.lastrowid
+    finally:
+        connection.close()
+
+    token = create_access_token(user_id=admin["id"])
+    return event_id, {"Authorization": f"Bearer {token}"}
+
+
+def test_admin_can_delete_event(client):
+    event_id, headers = create_delete_test_admin_and_event()
+
+    response = client.delete(
+        f"/api/admin/events/{event_id}",
+        headers=headers,
+    )
+
+    assert response.status_code == 204
+
+    connection = get_connection()
+    try:
+        event = connection.execute(
+            "SELECT id FROM events WHERE id = ?",
+            (event_id,),
+        ).fetchone()
+        assert event is None
+    finally:
+        connection.close()
+
+
+def test_regular_user_cannot_delete_event(client):
+    event_id, _ = create_delete_test_admin_and_event()
+
+    user = register_user(
+        name="Regular Delete User",
+        email="regular_delete@example.com",
+        password="password123",
+    )
+
+    token = create_access_token(user_id=user["id"])
+
+    response = client.delete(
+        f"/api/admin/events/{event_id}",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 403
+
+
+def test_delete_nonexistent_event_returns_404(client):
+    _, headers = create_delete_test_admin_and_event()
+
+    response = client.delete(
+        "/api/admin/events/99999",
+        headers=headers,
+    )
+
+    assert response.status_code == 404
+
+
+def test_admin_cannot_delete_event_with_bookings(client):
+    event_id, headers = create_delete_test_admin_and_event()
+
+    user = register_user(
+        name="Booking User",
+        email="delete_booking_user@example.com",
+        password="password123",
+    )
+
+    connection = get_connection()
+    try:
+        connection.execute(
+            """
+            INSERT INTO bookings (
+                user_id, event_id, tickets, ticket_price,
+                total_amount, status
+            )
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (
+                user["id"],
+                event_id,
+                2,
+                500,
+                1000,
+                "confirmed",
+            ),
+        )
+        connection.commit()
+    finally:
+        connection.close()
+
+    response = client.delete(
+        f"/api/admin/events/{event_id}",
+        headers=headers,
+    )
+
+    assert response.status_code == 409

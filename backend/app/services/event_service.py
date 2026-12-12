@@ -191,3 +191,53 @@ def update_event(event_id: int, event_data: dict) -> dict:
 
     finally:
         connection.close()
+
+
+
+class EventHasBookingsError(Exception):
+    pass
+
+
+def delete_event(event_id: int) -> None:
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor()
+
+        cursor.execute(
+            "SELECT id FROM events WHERE id = ?",
+            (event_id,),
+        )
+
+        event = cursor.fetchone()
+
+        if event is None:
+            raise EventNotFoundError()
+
+        cursor.execute(
+            "SELECT id FROM bookings WHERE event_id = ? LIMIT 1",
+            (event_id,),
+        )
+
+        booking = cursor.fetchone()
+
+        if booking is not None:
+            raise EventHasBookingsError()
+
+        cursor.execute(
+            "DELETE FROM events WHERE id = ?",
+            (event_id,),
+        )
+
+        connection.commit()
+
+    except (EventNotFoundError, EventHasBookingsError):
+        connection.rollback()
+        raise
+
+    except sqlite3.IntegrityError:
+        connection.rollback()
+        raise
+
+    finally:
+        connection.close()

@@ -13,8 +13,10 @@ from app.services.event_service import (
     create_event,
     list_upcoming_events,
     update_event,
+    delete_event,
     EventNotFoundError,
     EventSeatLimitError,
+    EventHasBookingsError,
 )
 from app.schemas.booking import CreateBookingRequest
 from app.services.booking_service import (
@@ -147,6 +149,30 @@ def admin_update_event(
             status_code=404,
             detail="Event not found",
         )
+
+
+
+@app.delete("/api/admin/events/{event_id}", status_code=204)
+def admin_delete_event(
+    event_id: int,
+    admin: dict = Depends(require_admin),
+):
+    try:
+        delete_event(event_id)
+
+    except EventHasBookingsError:
+        raise HTTPException(
+            status_code=409,
+            detail="Events with booking history cannot be deleted",
+        )
+
+    except EventNotFoundError:
+        raise HTTPException(
+            status_code=404,
+            detail="Event not found",
+        )
+
+
 
 @app.get("/api/events")
 def get_events(
