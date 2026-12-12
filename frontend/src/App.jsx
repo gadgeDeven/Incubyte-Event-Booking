@@ -6,7 +6,7 @@ const TOKEN_KEY = "event_token";
 const NAME_KEY = "event_user";
 const ROLE_KEY = "event_role";
 
-let onUnauthorized = () => {};
+let onUnauthorized = () => { };
 
 async function apiRequest(path, token = "", options = {}) {
   const response = await fetch(`${API}${path}`, {
@@ -211,14 +211,14 @@ function App() {
 
   const logout = useCallback((silent) => {
     localStorage.removeItem(TOKEN_KEY);
-localStorage.removeItem(NAME_KEY);
-localStorage.removeItem(ROLE_KEY);
+    localStorage.removeItem(NAME_KEY);
+    localStorage.removeItem(ROLE_KEY);
 
-setToken("");
-setUserName("");
-setUserRole("user");
-setEvents([]);
-setBookings([]);
+    setToken("");
+    setUserName("");
+    setUserRole("user");
+    setEvents([]);
+    setBookings([]);
     setActiveTab("events");
     if (silent === true) setAuthError("Your session expired. Please sign in again.");
   }, []);
@@ -252,22 +252,22 @@ setBookings([]);
   }, [token, toast]);
 
   useEffect(() => {
-  const timer = setTimeout(() => {
-    loadEvents();
-  }, 0);
+    const timer = setTimeout(() => {
+      loadEvents();
+    }, 0);
 
-  return () => clearTimeout(timer);
-}, [loadEvents]);
+    return () => clearTimeout(timer);
+  }, [loadEvents]);
 
-useEffect(() => {
-  if (!token || activeTab !== "bookings") return;
+  useEffect(() => {
+    if (!token || activeTab !== "bookings") return;
 
-  const timer = setTimeout(() => {
-    loadBookings();
-  }, 0);
+    const timer = setTimeout(() => {
+      loadBookings();
+    }, 0);
 
-  return () => clearTimeout(timer);
-}, [token, activeTab, loadBookings]);
+    return () => clearTimeout(timer);
+  }, [token, activeTab, loadBookings]);
 
 
   const allCategories = useMemo(() => [...new Set(events.map((e) => e.category).filter(Boolean))].sort(), [events]);
@@ -352,14 +352,14 @@ useEffect(() => {
       if (!newToken) throw new Error("Login worked but no access token was returned.");
       const name = data.name || data.user?.name || authForm.name || authForm.email.split("@")[0];
       localStorage.setItem(TOKEN_KEY, newToken);
-localStorage.setItem(NAME_KEY, name);
+      localStorage.setItem(NAME_KEY, name);
 
-const role = data.role || "user";
-localStorage.setItem(ROLE_KEY, role);
-setUserRole(role);
+      const role = data.role || "user";
+      localStorage.setItem(ROLE_KEY, role);
+      setUserRole(role);
 
-setToken(newToken);
-setUserName(name);
+      setToken(newToken);
+      setUserName(name);
       setAuthForm({ name: "", email: "", password: "" });
       toast(`Welcome back, ${name}!`);
     } catch (err) {
@@ -555,18 +555,18 @@ setUserName(name);
           <button className="brand-logo brand-button" onClick={() => setActiveTab("events")}><span className="logo-mark">E</span> Evently</button>
           <nav className="main-nav">
             {[
-  ["events", "Explore"],
-  ["bookings", "My bookings"],
-  ...(userRole === "admin" ? [["admin", "Admin"]] : []),
-].map(([key, label]) => (
-  <button
-    key={key}
-    className={activeTab === key ? "nav-link active" : "nav-link"}
-    onClick={() => setActiveTab(key)}
-  >
-    {label}
-  </button>
-))}
+              ["events", "Explore"],
+              ["bookings", "My bookings"],
+              ...(userRole === "admin" ? [["admin", "Admin"]] : []),
+            ].map(([key, label]) => (
+              <button
+                key={key}
+                className={activeTab === key ? "nav-link active" : "nav-link"}
+                onClick={() => setActiveTab(key)}
+              >
+                {label}
+              </button>
+            ))}
           </nav>
           <div className="topbar-user">
             <div className="avatar">{(userName || "U").charAt(0).toUpperCase()}</div>
@@ -722,9 +722,9 @@ setUserName(name);
                 {filteredBookings.map((b, i) => {
                   const kind = bookingKind(b);
                   const ev =
-  b.event ||
-  events.find((event) => Number(event.id) === Number(b.event_id)) ||
-  b;
+                    b.event ||
+                    events.find((event) => Number(event.id) === Number(b.event_id)) ||
+                    b;
                   const art = `art-${Number(b.event_id ?? ev.id ?? i) % 5}`;
                   const p = ev.event_date ? dateParts(ev) : null;
                   const badge = { upcoming: ["booking-confirmed", "Confirmed"], past: ["booking-past", "Attended"], cancelled: ["booking-cancelled", "Cancelled"] }[kind];
@@ -744,11 +744,11 @@ setUserName(name);
                         <div><small>Total</small><b>{money(b.total_amount)}</b></div>
                         <div><small>Ref</small><b>EVT-{String(b.id).padStart(5, "0")}</b></div>
                         <button
-  className="btn btn-primary btn-small"
-  onClick={() => setTicketView({ booking: b, event: ev, kind })}
->
-  View ticket
-</button>
+                          className="btn btn-primary btn-small"
+                          onClick={() => setTicketView({ booking: b, event: ev, kind })}
+                        >
+                          View ticket
+                        </button>
                         {kind === "upcoming" && (
                           <button className="btn btn-danger-outline btn-small" onClick={() => setConfirm({ type: "cancel", id: b.id, title: "Cancel this booking?", body: `${b.tickets} ticket${b.tickets !== 1 ? "s" : ""} for ${ev.name || "this event"} will be released back to the event.`, action: "Cancel booking" })}>Cancel</button>
                         )}
@@ -957,13 +957,12 @@ setUserName(name);
                   <span className="logo-mark">E</span> Evently
                 </span>
 
-                <span className={`booking-status ${
-                  ticketView.kind === "cancelled"
+                <span className={`booking-status ${ticketView.kind === "cancelled"
                     ? "booking-cancelled"
                     : ticketView.kind === "past"
                       ? "booking-past"
                       : "booking-confirmed"
-                }`}>
+                  }`}>
                   {ticketView.kind === "cancelled"
                     ? "Cancelled"
                     : ticketView.kind === "past"
@@ -1045,7 +1044,7 @@ setUserName(name);
             </div>
           </Modal>
         );
-            })()}
+      })()}
 
       {confirm && (
         <Modal onClose={() => !busy && setConfirm(null)} label={confirm.title}>
@@ -1055,7 +1054,7 @@ setUserName(name);
             <button className="btn btn-outline" onClick={() => setConfirm(null)} disabled={busy}>Keep it</button>
             <button className="btn btn-danger" onClick={runConfirm} disabled={busy}>{busy ? <span className="btn-spin" /> : confirm.action}</button>
           </div>
-                </Modal>
+        </Modal>
       )}
 
       <ToastStack toasts={toasts} />
