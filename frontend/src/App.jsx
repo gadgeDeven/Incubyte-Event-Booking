@@ -197,6 +197,7 @@ function App() {
   const [bookingFilter, setBookingFilter] = useState("all");
   const [confirm, setConfirm] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [ticketView, setTicketView] = useState(null);
 
   const [editingEventId, setEditingEventId] = useState(null);
   const [eventForm, setEventForm] = useState(EMPTY_FORM);
@@ -720,7 +721,10 @@ setUserName(name);
               <div className="booking-list">
                 {filteredBookings.map((b, i) => {
                   const kind = bookingKind(b);
-                  const ev = b.event || b;
+                  const ev =
+  b.event ||
+  events.find((event) => Number(event.id) === Number(b.event_id)) ||
+  b;
                   const art = `art-${Number(b.event_id ?? ev.id ?? i) % 5}`;
                   const p = ev.event_date ? dateParts(ev) : null;
                   const badge = { upcoming: ["booking-confirmed", "Confirmed"], past: ["booking-past", "Attended"], cancelled: ["booking-cancelled", "Cancelled"] }[kind];
@@ -739,6 +743,12 @@ setUserName(name);
                         <div><small>Tickets</small><b>{b.tickets}</b></div>
                         <div><small>Total</small><b>{money(b.total_amount)}</b></div>
                         <div><small>Ref</small><b>EVT-{String(b.id).padStart(5, "0")}</b></div>
+                        <button
+  className="btn btn-primary btn-small"
+  onClick={() => setTicketView({ booking: b, event: ev, kind })}
+>
+  View ticket
+</button>
                         {kind === "upcoming" && (
                           <button className="btn btn-danger-outline btn-small" onClick={() => setConfirm({ type: "cancel", id: b.id, title: "Cancel this booking?", body: `${b.tickets} ticket${b.tickets !== 1 ? "s" : ""} for ${ev.name || "this event"} will be released back to the event.`, action: "Cancel booking" })}>Cancel</button>
                         )}
@@ -930,6 +940,113 @@ setUserName(name);
         );
       })()}
 
+      {ticketView && (() => {
+        const b = ticketView.booking;
+        const ev = ticketView.event;
+        const p = ev.event_date ? dateParts(ev) : null;
+        const ref = `EVT-${String(b.id).padStart(5, "0")}`;
+
+        return (
+          <Modal
+            onClose={() => setTicketView(null)}
+            label="Digital event ticket"
+          >
+            <div className="digital-ticket">
+              <div className="digital-ticket-head">
+                <span className="ticket-brand">
+                  <span className="logo-mark">E</span> Evently
+                </span>
+
+                <span className={`booking-status ${
+                  ticketView.kind === "cancelled"
+                    ? "booking-cancelled"
+                    : ticketView.kind === "past"
+                      ? "booking-past"
+                      : "booking-confirmed"
+                }`}>
+                  {ticketView.kind === "cancelled"
+                    ? "Cancelled"
+                    : ticketView.kind === "past"
+                      ? "Event ended"
+                      : "Confirmed"}
+                </span>
+              </div>
+
+              <div className="digital-ticket-art">
+                <span>{ev.category || "EVENT"}</span>
+                <h2>{ev.name || `Event #${b.event_id}`}</h2>
+                <p>{ev.venue || "Venue to be announced"}</p>
+              </div>
+
+              <div className="digital-ticket-details">
+                <div>
+                  <small>Date</small>
+                  <b>{p ? `${p.day} ${p.month}` : "Not available"}</b>
+                </div>
+
+                <div>
+                  <small>Time</small>
+                  <b>{p ? p.time : "Not available"}</b>
+                </div>
+
+                <div>
+                  <small>Tickets</small>
+                  <b>{b.tickets}</b>
+                </div>
+
+                <div>
+                  <small>Total paid</small>
+                  <b>{money(b.total_amount)}</b>
+                </div>
+              </div>
+
+              <div className="digital-ticket-reference">
+                <div>
+                  <small>Booking reference</small>
+                  <b>{ref}</b>
+                </div>
+
+                <div className="ticket-barcode" aria-label={`Ticket reference ${ref}`}>
+                  {Array.from({ length: 38 }, (_, i) => (
+                    <i
+                      key={i}
+                      style={{
+                        width: `${i % 4 === 0 ? 3 : i % 3 === 0 ? 2 : 1}px`,
+                        height: `${24 + ((i * 7) % 16)}px`,
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <p className="digital-ticket-note">
+                Keep this booking reference for your event reservation.
+                This ticket view is a booking confirmation, not a venue check-in QR.
+              </p>
+
+              <div className="form-actions">
+                <button
+                  className="btn btn-outline"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(ref);
+                    toast("Booking reference copied.");
+                  }}
+                >
+                  Copy reference
+                </button>
+
+                <button
+                  className="btn btn-primary"
+                  onClick={() => setTicketView(null)}
+                >
+                  Done
+                </button>
+              </div>
+            </div>
+          </Modal>
+        );
+            })()}
+
       {confirm && (
         <Modal onClose={() => !busy && setConfirm(null)} label={confirm.title}>
           <h3 className="modal-title">{confirm.title}</h3>
@@ -938,7 +1055,7 @@ setUserName(name);
             <button className="btn btn-outline" onClick={() => setConfirm(null)} disabled={busy}>Keep it</button>
             <button className="btn btn-danger" onClick={runConfirm} disabled={busy}>{busy ? <span className="btn-spin" /> : confirm.action}</button>
           </div>
-        </Modal>
+                </Modal>
       )}
 
       <ToastStack toasts={toasts} />

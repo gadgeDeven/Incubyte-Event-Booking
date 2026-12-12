@@ -461,3 +461,314 @@ body { background: radial-gradient(900px 480px at 88% -8%, #e3daff 0, transparen
   .sticky-card { position: static; }
   .admin-event-row { margin: 0; }
 }
+
+/* ---------- My Bookings: Digital Ticket Upgrade ---------- */
+
+.booking-list {
+  gap: 20px;
+}
+
+.booking-card {
+  border-radius: 20px;
+  border: 1px solid #e2ddf5;
+  background: #fff;
+  overflow: hidden;
+  box-shadow: 0 8px 24px #3520780a;
+}
+
+.booking-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 34px #35207818;
+}
+
+.booking-main {
+  padding: 24px 26px;
+}
+
+.booking-main h3 {
+  font-family: var(--display);
+  font-size: 23px;
+  letter-spacing: -.5px;
+  line-height: 1.25;
+  margin: 12px 0 8px;
+}
+
+.booking-main p {
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.booking-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  font-size: 11px;
+  letter-spacing: .4px;
+  border-radius: 30px;
+}
+
+.booking-confirmed {
+  background: #e6f7ef;
+  color: #10845e;
+}
+
+.booking-cancelled {
+  background: #fff0f2;
+  color: #cf3f53;
+}
+
+.booking-stub {
+  min-width: 215px;
+  background: linear-gradient(145deg, #faf9ff, #f3efff);
+  border-left: 2px dashed #d8d0f2;
+  padding: 24px;
+}
+
+.booking-stub small {
+  font-size: 11px;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+}
+
+.booking-stub b {
+  font-family: var(--display);
+  font-size: 19px;
+}
+
+.booking-card.is-cancelled {
+  opacity: .72;
+}
+
+@media (max-width: 760px) {
+  .booking-main {
+    padding: 20px;
+  }
+
+  .booking-main h3 {
+    font-size: 21px;
+  }
+
+  .booking-stub {
+    min-width: 0;
+    padding: 20px;
+    border-left: 0;
+    border-top: 2px dashed #d8d0f2;
+  }
+}
+
+
+/* ---------- Compact Premium Digital Ticket ---------- */
+
+.digital-ticket {
+  background: #fff;
+  border: 1px solid #e8e0fa;
+  border-radius: 20px;
+  overflow: hidden;
+  color: #24174b;
+  box-shadow: 0 15px 40px rgba(43, 24, 104, .12);
+}
+
+.digital-ticket-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 20px;
+  background: #faf8ff;
+  border-bottom: 1px solid #eee8fa;
+}
+
+.ticket-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 800;
+  font-size: 16px;
+  color: #482bb1;
+}
+
+.ticket-brand .logo-mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #8060ff, #4825b5);
+  color: white;
+  box-shadow: 0 4px 12px #6040d52e;
+}
+
+.digital-ticket-art {
+  position: relative;
+  overflow: hidden;
+  padding: 22px 22px 24px;
+  color: white;
+  background: linear-gradient(120deg, #7553f5 0%, #4c2cbd 55%, #291467 100%);
+}
+
+.digital-ticket-art::after {
+  content: "E";
+  position: absolute;
+  right: 15px;
+  bottom: -40px;
+  font-size: 150px;
+  font-weight: 900;
+  line-height: 1;
+  color: #ffffff0d;
+  pointer-events: none;
+}
+
+.digital-ticket-art > span {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 20px;
+  background: #ffffff20;
+  border: 1px solid #ffffff30;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+
+.digital-ticket-art h2 {
+  position: relative;
+  z-index: 1;
+  margin: 11px 0 6px;
+  font-size: clamp(22px, 4vw, 28px);
+  font-weight: 850;
+  line-height: 1.18;
+  letter-spacing: -.7px;
+  color: #fff;
+}
+
+.digital-ticket-art p {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  color: #e8e0ff;
+  font-size: 12px;
+}
+
+.digital-ticket-details {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 16px 20px;
+}
+
+.digital-ticket-details > div {
+  min-width: 0;
+  padding: 11px 10px;
+  border: 1px solid #eee8fa;
+  border-radius: 12px;
+  background: #faf9ff;
+}
+
+.digital-ticket-details small,
+.digital-ticket-reference small {
+  display: block;
+  margin-bottom: 5px;
+  color: #81779e;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .7px;
+  text-transform: uppercase;
+}
+
+.digital-ticket-details b {
+  display: block;
+  color: #30205f;
+  font-size: 14px;
+  font-weight: 850;
+  overflow-wrap: anywhere;
+}
+
+.digital-ticket-reference {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 20px;
+  padding: 14px 0;
+  border-top: 2px dashed #ded5f3;
+  border-bottom: 2px dashed #ded5f3;
+}
+
+.digital-ticket-reference b {
+  color: #4b2bb5;
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.ticket-barcode {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  height: 32px;
+  overflow: hidden;
+}
+
+.ticket-barcode i {
+  display: block;
+  flex-shrink: 0;
+  background: #34215e;
+  border-radius: 1px;
+}
+
+.digital-ticket-note {
+  margin: 12px 20px 0;
+  color: #8b81a5;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.digital-ticket .form-actions {
+  display: flex;
+  gap: 10px;
+  padding: 15px 20px 18px;
+}
+
+.digital-ticket .form-actions button {
+  flex: 1;
+  min-height: 42px;
+  border-radius: 11px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.digital-ticket .btn-primary {
+  background: linear-gradient(135deg, #7655f8, #4929bc);
+  box-shadow: 0 5px 15px #6042d52b;
+}
+
+@media (max-width: 520px) {
+  .digital-ticket-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 13px 16px;
+    gap: 8px;
+  }
+
+  .digital-ticket-head {
+    padding: 12px 16px;
+  }
+
+  .digital-ticket-art {
+    padding: 20px 18px;
+  }
+
+  .digital-ticket-reference {
+    margin: 0 16px;
+  }
+
+  .digital-ticket-note {
+    margin: 12px 16px 0;
+  }
+
+  .digital-ticket .form-actions {
+    padding: 14px 16px 16px;
+  }
+}
